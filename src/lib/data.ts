@@ -1,60 +1,48 @@
+import { collection, doc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, query, orderBy } from 'firebase/firestore';
+import { db } from './firebase';
 import { Customer } from '@/lib/definitions';
 
-// This is a mock database. In a real application, you would use a proper database.
-let customers: Customer[] = [
-  {
-    id: '12345',
-    name: 'Aarav Sharma',
-    service: 'Premium Cloud Hosting',
-    purchaseDate: new Date('2023-10-01').toISOString().split('T')[0],
-    expiryDate: new Date('2024-10-01').toISOString().split('T')[0],
-    mobile: '987-654-3210',
-    password: 'password123',
-  },
-  {
-    id: '67890',
-    name: 'Priya Patel',
-    service: 'Basic Website Plan',
-    purchaseDate: new Date('2024-01-15').toISOString().split('T')[0],
-    expiryDate: new Date('2025-01-15').toISOString().split('T')[0],
-    mobile: '876-543-2109',
-    password: 'password456',
-  },
-];
-
-// Simulate network delay
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const customersCollection = collection(db, 'customers');
 
 export async function getCustomers(): Promise<Customer[]> {
-  await delay(200);
-  return JSON.parse(JSON.stringify(customers));
+  const q = query(customersCollection, orderBy('purchaseDate', 'desc'));
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
 }
 
 export async function getCustomerById(id: string): Promise<Customer | undefined> {
-  await delay(100);
-  const customer = customers.find(c => c.id === id);
-  return customer ? JSON.parse(JSON.stringify(customer)) : undefined;
+  const docRef = doc(db, 'customers', id);
+  const docSnap = await getDoc(docRef);
+  if (docSnap.exists()) {
+    return { id: docSnap.id, ...docSnap.data() } as Customer;
+  }
+  return undefined;
 }
 
-export async function addCustomer(customer: Omit<Customer, 'id'> & { id: string }): Promise<Customer> {
-  await delay(300);
-  const newCustomer: Customer = { ...customer };
-  customers.unshift(newCustomer);
-  return JSON.parse(JSON.stringify(newCustomer));
+export async function addCustomer(customer: Customer): Promise<Customer> {
+  const { id, ...customerData } = customer;
+  const docRef = doc(db, 'customers', id);
+  await setDoc(docRef, customerData);
+  return customer;
 }
 
-export async function updateCustomer(id: string, data: Partial<Customer>): Promise<Customer | null> {
-  await delay(300);
-  const customerIndex = customers.findIndex(c => c.id === id);
-  if (customerIndex === -1) return null;
-  
-  customers[customerIndex] = { ...customers[customerIndex], ...data };
-  return JSON.parse(JSON.stringify(customers[customerIndex]));
+export async function updateCustomer(id: string, data: Partial<Omit<Customer, 'id'>>): Promise<Customer | null> {
+    const docRef = doc(db, 'customers', id);
+    const docSnap = await getDoc(docRef);
+
+    if (!docSnap.exists()) {
+        return null;
+    }
+
+    await updateDoc(docRef, data);
+    
+    const updatedDoc = await getDoc(docRef);
+    return { id: updatedDoc.id, ...updatedDoc.data() } as Customer;
 }
 
 export async function deleteCustomer(id: string): Promise<boolean> {
-  await delay(300);
-  const initialLength = customers.length;
-  customers = customers.filter(c => c.id !== id);
-  return customers.length < initialLength;
+  const docRef = doc(db, 'customers', id);
+  await deleteDoc(docRef);
+  // We can't easily verify deletion without another read, so we'll assume success if no error is thrown.
+  return true; 
 }

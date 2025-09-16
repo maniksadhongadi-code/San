@@ -48,28 +48,27 @@ export async function createOrUpdateCustomer(prevState: FormState, formData: For
   }
   
   try {
-    const customerData = validatedFields.data;
+    const { id, password, ...customerData } = validatedFields.data;
 
     if (isUpdate) {
-      const dataToUpdate: Partial<Customer> = { ...customerData };
+      const dataToUpdate: Partial<Omit<Customer, 'id'>> = { ...customerData };
       
-      if (!customerData.password || customerData.password.length === 0) {
-        // If password field is empty on update, don't change it.
-        delete dataToUpdate.password;
+      if (password && password.length > 0) {
+        dataToUpdate.password = password;
       }
 
-      await updateCustomer(customerData.id, dataToUpdate);
+      await updateCustomer(id, dataToUpdate);
 
     } else {
       // For new customers, a password is required.
-      if (!customerData.password || customerData.password.length === 0) {
+      if (!password || password.length === 0) {
         return {
             message: 'A password is required for new customers.',
             errors: { password: ["Password is required."] } as any,
             success: false,
         };
       }
-      await addCustomer(customerData as Customer);
+      await addCustomer({ id, password, ...customerData });
     }
   } catch (error) {
     return { message: 'Database Error: Failed to save customer.', success: false };
