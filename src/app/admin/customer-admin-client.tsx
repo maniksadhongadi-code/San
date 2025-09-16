@@ -82,6 +82,7 @@ export function CustomerAdminClient({ customers }: { customers: Customer[] }) {
   const columns: ColumnDef<Customer>[] = [
     { accessorKey: 'name', header: 'Name' },
     { accessorKey: 'id', header: 'Order ID' },
+    { accessorKey: 'email', header: 'Email' },
     { accessorKey: 'service', header: 'Service' },
     { accessorKey: 'mobile', header: 'Mobile' },
     { accessorKey: 'purchaseDate', header: 'Purchase Date' },

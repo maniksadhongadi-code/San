@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 const CustomerSchema = z.object({
   id: z.string().min(1, "Order ID is required."),
   name: z.string().min(2, "Name is required."),
+  email: z.string().email("Invalid email address.").optional().or(z.literal('')),
   service: z.string().min(1, "Service details are required."),
   purchaseDate: z.string().min(1, "Purchase date is required."),
   expiryDate: z.string().min(1, "Expiry date is required."),
@@ -53,6 +54,7 @@ export function CustomerForm({ customer, setOpen }: { customer: Customer | null;
     defaultValues: {
       id: customer?.id || '',
       name: customer?.name || '',
+      email: customer?.email || '',
       service: customer?.service || '',
       purchaseDate: customer?.purchaseDate || '',
       expiryDate: customer?.expiryDate || '',
@@ -86,6 +88,12 @@ export function CustomerForm({ customer, setOpen }: { customer: Customer | null;
         <Label htmlFor="name">Customer Name</Label>
         <Input id="name" {...register('name')} />
         {errors.name && <p className="text-sm text-destructive mt-1">{errors.name.message}</p>}
+      </div>
+
+       <div>
+        <Label htmlFor="email">Email</Label>
+        <Input id="email" {...register('email')} placeholder="customer@example.com" />
+        {errors.email && <p className="text-sm text-destructive mt-1">{errors.email.message}</p>}
       </div>
 
       <div>

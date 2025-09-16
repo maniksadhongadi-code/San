@@ -8,6 +8,7 @@ import { Customer } from '@/lib/definitions';
 const CustomerSchema = z.object({
   id: z.string().min(1, "Order ID is required."),
   name: z.string().min(2, "Name is required."),
+  email: z.string().email("Invalid email address.").optional().or(z.literal('')),
   service: z.string().min(1, "Service details are required."),
   purchaseDate: z.string().min(1, "Purchase date is required."),
   expiryDate: z.string().min(1, "Expiry date is required."),
@@ -49,9 +50,11 @@ export async function createOrUpdateCustomer(prevState: FormState, formData: For
   
   try {
     const { id, password, ...customerData } = validatedFields.data;
+    const dataWithEmail = { ...customerData, email: customerData.email || '' };
+
 
     if (isUpdate) {
-      const dataToUpdate: Partial<Omit<Customer, 'id'>> = { ...customerData };
+      const dataToUpdate: Partial<Omit<Customer, 'id'>> = dataWithEmail;
       
       if (password && password.length > 0) {
         dataToUpdate.password = password;
@@ -68,7 +71,7 @@ export async function createOrUpdateCustomer(prevState: FormState, formData: For
             success: false,
         };
       }
-      await addCustomer({ id, password, ...customerData });
+      await addCustomer({ id, password, ...dataWithEmail });
     }
   } catch (error) {
     return { message: 'Database Error: Failed to save customer.', success: false };
