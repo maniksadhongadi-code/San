@@ -76,10 +76,11 @@ export function CustomerForm({ customer, setOpen }: { customer: Customer | null;
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="isUpdate" value={String(!!customer)} />
+      {customer && <input type="hidden" name="originalId" value={customer.id} />}
       
       <div>
         <Label htmlFor="id">Order ID</Label>
-        <Input id="id" {...register('id')} readOnly={!!customer} />
+        <Input id="id" {...register('id')} />
         {errors.id && <p className="text-sm text-destructive mt-1">{errors.id.message}</p>}
         {state.errors?.id && <p className="text-sm text-destructive mt-1">{state.errors.id[0]}</p>}
       </div>

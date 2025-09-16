@@ -7,6 +7,7 @@ import { Customer } from '@/lib/definitions';
 
 const CustomerSchema = z.object({
   id: z.string().min(1, "Order ID is required."),
+  originalId: z.string().optional(), // To track the old ID during an update
   name: z.string().min(2, "Name is required."),
   email: z.string().email("Invalid email address.").optional().or(z.literal('')),
   service: z.string().min(1, "Service details are required."),
@@ -36,34 +37,40 @@ export async function createOrUpdateCustomer(prevState: FormState, formData: For
     };
   }
 
-  // Check if Order ID already exists for new customers
-  if (!isUpdate) {
-    const existingCustomer = await getCustomerById(validatedFields.data.id);
-    if (existingCustomer) {
-      return {
-        message: 'This Order ID is already in use. Please choose another one.',
-        errors: { id: ["Order ID already exists."] } as any,
-        success: false,
-      };
-    }
-  }
-  
+  const { id: newId, originalId, password, ...customerData } = validatedFields.data;
+  const dataWithEmail = { ...customerData, email: customerData.email || '' };
+
   try {
-    const { id, password, ...customerData } = validatedFields.data;
-    const dataWithEmail = { ...customerData, email: customerData.email || '' };
+    if (isUpdate && originalId) {
+      const idHasChanged = newId !== originalId;
 
+      if (idHasChanged) {
+        // ID has changed, so we need to create a new document and delete the old one.
+        const oldCustomer = await getCustomerById(originalId);
+        if (!oldCustomer) {
+            return { message: 'Original customer record not found for update.', success: false };
+        }
 
-    if (isUpdate) {
-      const dataToUpdate: Partial<Omit<Customer, 'id'>> = dataWithEmail;
-      
-      if (password && password.length > 0) {
-        dataToUpdate.password = password;
+        const newCustomerData: Customer = {
+          id: newId,
+          ...dataWithEmail,
+          // Use new password if provided, otherwise carry over the old one.
+          password: password && password.length > 0 ? password : oldCustomer.password,
+        };
+        
+        await addCustomer(newCustomerData);
+        await deleteCustomer(originalId);
+
+      } else {
+        // ID has not changed, standard update.
+        const dataToUpdate: Partial<Omit<Customer, 'id'>> = dataWithEmail;
+        if (password && password.length > 0) {
+          dataToUpdate.password = password;
+        }
+        await updateCustomer(newId, dataToUpdate);
       }
-
-      await updateCustomer(id, dataToUpdate);
-
     } else {
-      // For new customers, a password is required.
+      // This is a new customer creation.
       if (!password || password.length === 0) {
         return {
             message: 'A password is required for new customers.',
@@ -71,9 +78,19 @@ export async function createOrUpdateCustomer(prevState: FormState, formData: For
             success: false,
         };
       }
-      await addCustomer({ id, password, ...dataWithEmail });
+      // Check if Order ID already exists
+      const existingCustomer = await getCustomerById(newId);
+      if (existingCustomer) {
+        return {
+          message: 'This Order ID is already in use. Please choose another one.',
+          errors: { id: ["Order ID already exists."] } as any,
+          success: false,
+        };
+      }
+      await addCustomer({ id: newId, password, ...dataWithEmail });
     }
   } catch (error) {
+    console.error(error);
     return { message: 'Database Error: Failed to save customer.', success: false };
   }
 
