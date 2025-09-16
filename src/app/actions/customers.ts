@@ -48,10 +48,17 @@ export async function createOrUpdateCustomer(prevState: FormState, formData: For
   }
   
   try {
+    const customerData = validatedFields.data;
+
     if (isUpdate) {
-      await updateCustomer(validatedFields.data.id, validatedFields.data);
+      if (customerData.password) {
+        await updateCustomer(customerData.id, customerData);
+      } else {
+        const { password, ...dataWithoutPassword } = customerData;
+        await updateCustomer(customerData.id, dataWithoutPassword);
+      }
     } else {
-      await addCustomer(validatedFields.data);
+      await addCustomer(customerData);
     }
   } catch (error) {
     return { message: 'Database Error: Failed to save customer.', success: false };
