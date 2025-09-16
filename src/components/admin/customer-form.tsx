@@ -114,7 +114,7 @@ export function CustomerForm({ customer, setOpen }: { customer: Customer | null;
       </div>
 
       <div>
-        <Label htmlFor="password">Set/Update Password</Label>
+        <Label htmlFor="password">{customer ? 'Set/Update Password' : 'Set Password'}</Label>
         <div className="relative">
           <Input type={showPassword ? "text" : "password"} id="password" {...register('password')} placeholder={customer ? "Leave blank to keep unchanged" : "Set initial password"} className="pr-10" />
           <button
@@ -127,6 +127,7 @@ export function CustomerForm({ customer, setOpen }: { customer: Customer | null;
           </button>
         </div>
         {errors.password && <p className="text-sm text-destructive mt-1">{errors.password.message}</p>}
+        {state.errors?.password && <p className="text-sm text-destructive mt-1">{state.errors.password[0]}</p>}
       </div>
       
       {!state.success && state.message && (
