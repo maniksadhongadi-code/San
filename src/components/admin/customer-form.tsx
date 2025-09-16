@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useEffect, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -40,7 +40,7 @@ function SubmitButton({ isUpdate }: { isUpdate: boolean }) {
 }
 
 export function CustomerForm({ customer, setOpen }: { customer: Customer | null; setOpen: (open: boolean) => void }) {
-  const [state, formAction] = useFormState(createOrUpdateCustomer, initialState);
+  const [state, formAction] = useActionState(createOrUpdateCustomer, initialState);
   const { toast } = useToast();
 
   const {
