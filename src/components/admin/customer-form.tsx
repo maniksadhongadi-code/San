@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useActionState } from 'react';
+import { useEffect, useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -42,6 +42,7 @@ function SubmitButton({ isUpdate }: { isUpdate: boolean }) {
 export function CustomerForm({ customer, setOpen }: { customer: Customer | null; setOpen: (open: boolean) => void }) {
   const [state, formAction] = useActionState(createOrUpdateCustomer, initialState);
   const { toast } = useToast();
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -56,7 +57,7 @@ export function CustomerForm({ customer, setOpen }: { customer: Customer | null;
       purchaseDate: customer?.purchaseDate || '',
       expiryDate: customer?.expiryDate || '',
       mobile: customer?.mobile || '',
-      password: customer?.password || '',
+      password: '', // Always start empty for security
     },
   });
 
@@ -114,7 +115,17 @@ export function CustomerForm({ customer, setOpen }: { customer: Customer | null;
 
       <div>
         <Label htmlFor="password">Set/Update Password</Label>
-        <Input type="password" id="password" {...register('password')} placeholder={customer ? "Leave blank to keep unchanged" : "Set initial password"} />
+        <div className="relative">
+          <Input type={showPassword ? "text" : "password"} id="password" {...register('password')} placeholder={customer ? "Leave blank to keep unchanged" : "Set initial password"} className="pr-10" />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground"
+          >
+            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            <span className="sr-only">{showPassword ? 'Hide password' : 'Show password'}</span>
+          </button>
+        </div>
         {errors.password && <p className="text-sm text-destructive mt-1">{errors.password.message}</p>}
       </div>
       

@@ -51,7 +51,7 @@ export async function createOrUpdateCustomer(prevState: FormState, formData: For
     const customerData = validatedFields.data;
 
     if (isUpdate) {
-      if (customerData.password) {
+      if (customerData.password && customerData.password.length > 0) {
         await updateCustomer(customerData.id, customerData);
       } else {
         const { password, ...dataWithoutPassword } = customerData;
